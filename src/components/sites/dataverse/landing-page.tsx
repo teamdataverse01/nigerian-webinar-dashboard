@@ -1,0 +1,207 @@
+"use client";
+
+import { PageLink } from "@/components/page-link";
+import { useCallback, useEffect, useState } from "react";
+import { RegisterModal } from "@/components/sites/dataverse/register-modal";
+import { trackConversion } from "@/lib/meta";
+import { webinarTimeText } from "@/lib/webinar";
+
+function useCountdown(startMs: number) {
+  const [remaining, setRemaining] = useState(0);
+
+  useEffect(() => {
+    const updateCountdown = () => setRemaining(Math.max(0, startMs - Date.now()));
+    updateCountdown();
+    const timer = window.setInterval(updateCountdown, 1000);
+    return () => window.clearInterval(timer);
+  }, [startMs]);
+
+  const days = Math.floor(remaining / 86_400_000);
+  const hours = Math.floor((remaining % 86_400_000) / 3_600_000);
+  const minutes = Math.floor((remaining % 3_600_000) / 60_000);
+  const seconds = Math.floor((remaining % 60_000) / 1000);
+  return { days, hours, minutes, seconds };
+}
+
+function Countdown({ className, values }: { className: string; values: ReturnType<typeof useCountdown> }) {
+  return <div className={className}>{Object.entries(values).map(([unit, value]) => <div key={unit}><strong>{String(value).padStart(2, "0")}</strong><span>{unit}</span></div>)}</div>;
+}
+
+/** Opens the webinar registration pop-up where the visitor is. */
+function RegisterButton({ className, onClick, children }: { className: string; onClick: () => void; children: React.ReactNode }) {
+  return <button type="button" className={className} onClick={onClick}>{children}</button>;
+}
+
+const learningPoints = [
+  "The Background Mapping Matrix: Know precisely which high-paying Privacy roles to target based on your specific professional history (so you never waste time applying blindly).",
+  "Execution-Ready Skills: Gain the exact practical, day-one privacy deliverables employers actually look for on the job.",
+  "The ‘Value Translation’ Brand Makeover: Position your LinkedIn profile and resume so recruiters come to you, viewing your past experience as an asset, not a liability.",
+  "The Interview Playbook: Build the bulletproof confidence and technical fluency to command top-of-market salaries.",
+  "Done-With-You Support: Get direct mentorship and active job-search execution support until you land your first (or next) high-paying role.",
+];
+
+const testimonials = [
+  { metric: "Privacy role at Meta", context: "Former HR Manager → Privacy Leader at Meta", image: "image1-thumb.webp", alt: "Confident African woman in her late 30s in a modern tech office environment", quote: "“After almost 10 years in HR, I felt completely stuck. This program taught me how to translate my people operations background into privacy governance—and I landed a Data Privacy role at Meta!”", name: "Former HR Manager", role: "Privacy Leader at Meta" },
+  { metric: "Two six-figure offers", context: "Former Sales Representative → Data Privacy Specialist", image: "image2-thumb.webp", alt: "Enthusiastic African man in his early 30s in a modern co-working space", quote: "“I went from struggling in sales to having two competing six-figure Data Privacy offers on the table in less than 6 weeks.”", name: "Former Sales Representative", role: "Data Privacy Specialist" },
+  { metric: "Doubled salary", context: "Former Bank Customer Care Rep → Senior Data Privacy Analyst", image: "image3-thumb.webp", alt: "Focused African woman in her late 20s at a sleek corporate desk", quote: "“I was working front-line Customer Care at a bank. Joining this program allowed me to double my salary on my very next career move.”", name: "Former Bank Customer Care Rep", role: "Senior Data Privacy Analyst" },
+  { metric: "First remote privacy role", context: "Pharmacist (20 Yrs Experience) → Senior Remote Data Privacy Professional", image: "image4-thumb.webp", alt: "Distinguished African man in his late 40s working in a bright modern home office", quote: "“After 20 years as a pharmacist, I wanted out of the grind. Temi’s framework helped me secure my very first remote Data Privacy position as a Senior Professional.”", name: "Pharmacist (20 Yrs Experience)", role: "Senior Remote Data Privacy Professional" },
+];
+
+
+/** The session shown on the page, worked out on the server (see src/app/page.tsx). */
+export type LandingWebinar = { startIso: string; dateLong: string; dateShort: string };
+
+export function LandingPage({ webinar }: { webinar: LandingWebinar }) {
+  const { dateLong: webinarDateLong, dateShort: webinarDateShort } = webinar;
+  const countdown = useCountdown(Date.parse(webinar.startIso));
+  const [registerOpen, setRegisterOpen] = useState(false);
+  const openRegister = useCallback(() => setRegisterOpen(true), []);
+  const closeRegister = useCallback(() => setRegisterOpen(false), []);
+
+  useEffect(() => trackConversion("ViewContent"), []);
+
+  useEffect(() => {
+    const revealItems = document.querySelectorAll<HTMLElement>(".reveal");
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("visible");
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12 });
+    revealItems.forEach((item) => observer.observe(item));
+
+    const heroCta = document.getElementById("hero-cta");
+    const stickyBar = document.querySelector("[data-sticky]");
+    const updateStickyBar = () => stickyBar?.classList.toggle("show", (heroCta?.getBoundingClientRect().bottom ?? 0) < 0);
+    window.addEventListener("scroll", updateStickyBar, { passive: true });
+    updateStickyBar();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", updateStickyBar);
+    };
+  }, []);
+
+  return (
+    <>
+      <header className="topbar">
+        <a href="#top" aria-label="DataVerse Solutions home"><img className="topbar-logo" src="/sites/dataverse/dataverse-logo.webp" alt="DataVerse Solutions" /></a>
+      </header>
+
+      <main id="top">
+        <section className="hero">
+          <div className="hero-glow" aria-hidden="true" />
+          <div className="wrap center">
+            <p className="badge-outline"><span className="dot" />$120K+ Data Privacy Job</p>
+            <h1>Land a <span className="hl nw">$120K+ Data Privacy Job</span> in 90 Days Without Writing a Single Line of Code (Or Starting Over From Scratch)</h1>
+            <p className="hero-sub">Learn the exact transition blueprint used by professionals in customer service, banking, sales, and marketing to break into one of the highest-paying, most secure niches in tech.</p>
+
+            <div className="hero-media">
+              <img src="/sites/dataverse/temifirst-optimized.webp" alt="Temi, host of the DataVerse masterclass" fetchPriority="high" decoding="async" />
+              <div className="hero-countdown">
+                <p className="countdown-label">Webinar starts in:</p>
+                <Countdown className="countdown" values={countdown} />
+              </div>
+            </div>
+
+            <div className="cta-block" id="hero-cta">
+              <RegisterButton className="cta" onClick={openRegister}><span className="cta-main">Register for the Free Live Masterclass <span aria-hidden="true">→</span></span></RegisterButton>
+            </div>
+          </div>
+        </section>
+
+        <section className="section">
+          <div className="wrap center narrow">
+            <p className="pill reveal">Stop buying the big lie</p>
+            <h2 className="reveal">You Do Not Need to <span className="hl">Start Over</span></h2>
+            <div className="stuck-card reveal">
+              <p>If you want to switch into Data Privacy, you may have been told you need a law degree, a computer science background, or years of starting at the bottom making peanuts. <strong>That is completely false.</strong></p>
+              <p><strong>Your experience in customer service, sales, marketing, risk, legal, HR, audit, finance, operations, or project management is an unfair advantage. Companies need professionals who understand business and can execute privacy frameworks—not textbook theorists. Map what you already know to a $120K+ privacy role without quitting your job or going back to school.</strong></p>
+            </div>
+          </div>
+        </section>
+
+        <section className="section section-glow">
+          <div className="wrap center">
+            <p className="pill reveal">What you’ll master</p>
+            <h2 className="reveal">The Exact Roadmap From “Stuck &amp; Underpaid” to <span className="hl">$120K–$150K+ Privacy Leader</span></h2>
+            <p className="lede reveal">We don’t do “theory” or academic fluff. Here is what you walk away with:</p>
+            <ul className="checklist reveal">{learningPoints.map((point) => <li key={point}>{point}</li>)}</ul>
+          </div>
+        </section>
+
+        <section className="section">
+          <div className="wrap center narrow">
+            <p className="pill reveal">Meet your coach: Temi</p>
+            <h2 className="reveal">From $75K to a <span className="hl">$400K+ Big Tech Privacy Leader</span></h2>
+            <figure className="host-photo reveal"><img src="/sites/dataverse/temisecond-optimized.webp" alt="Temi speaking at a DataVerse session" loading="lazy" /></figure>
+            <div className="host-bio reveal">
+              <p>Over the past 9+ years, Temi has designed and executed massive privacy programs at global powerhouses like <strong>Deloitte</strong> and <strong>Meta</strong>.</p>
+              <p className="host-lead">She’s sat on the inside. She knows what hiring managers look for, what makes a resume hit the trash pile, and what skills command a six-figure salary.</p>
+              <p>Through DataVerse Solutions, she strips away the complex legal jargon and teaches you her simple, repeatable 3-step framework:</p>
+              <ol className="host-steps"><li>Understand the regulation.</li><li>Understand the business.</li><li>Execute and communicate your value.</li></ol>
+              <p className="host-quote">“My mission is simple: to save you years of trial and error and give you the exact execution playbook companies are desperately paying top dollar for.”<br /><strong>— Temi</strong></p>
+            </div>
+          </div>
+        </section>
+
+        <section className="section section-glow">
+          <div className="wrap center">
+            <p className="pill reveal">Real people. Zero prior privacy experience.</p>
+            <h2 className="reveal">Six-Figure <span className="hl">Results.</span></h2>
+            <div className="results-shell reveal">{testimonials.map((testimonial) => <article className="result-card" key={testimonial.name}>
+              <p className="result-metric">{testimonial.metric}</p><p className="result-context">{testimonial.context}</p>
+              <div className={`result-photo-frame${testimonial.image === "image2-thumb.webp" || testimonial.image === "image3-thumb.webp" ? " focus-left" : ""}`}>
+                <img className="result-photo" src={`/sites/dataverse/${testimonial.image}`} alt={testimonial.alt} loading="lazy" />
+              </div>
+              <blockquote>{testimonial.quote}</blockquote>
+              <div className="result-person"><strong>{testimonial.name}</strong><span>{testimonial.role}</span></div>
+            </article>)}</div>
+          </div>
+        </section>
+
+        <section className="section section-glow" id="book-masterclass">
+          <div className="wrap center narrow">
+            <p className="pill reveal">Join our free live training</p>
+            <h2 className="reveal">The Data Privacy Career Transition <span className="hl">Masterclass</span></h2>
+            <p className="lede reveal">Get live access to our weekly session where we break down current market trends, real-world privacy scenarios, and the step-by-step roadmap to land a high-paying role this year.</p>
+            <p className="countdown-label training-countdown-label">Webinar starts in · {webinarDateLong} · {webinarTimeText}</p>
+            <Countdown className="countdown training-countdown" values={countdown} />
+            <RegisterButton className="cta reveal" onClick={openRegister}><span className="cta-main">🎟 Save My Free Seat for the Masterclass <span aria-hidden="true">→</span></span><span className="cta-sub">Limited spots available · 100% free</span></RegisterButton>
+          </div>
+        </section>
+
+        <section className="section">
+          <div className="wrap center">
+            <p className="pill reveal">Instant Action Bonus</p>
+            <h2 className="reveal">Get Immediate Access to the DataVerse <span className="hl">WhatsApp VIP Community</span></h2>
+            <p className="lede reveal">Don’t wait until Saturday to start building your future. Register for the masterclass today and get immediate access to our private WhatsApp VIP group.</p>
+            <div className="bonus-grid">
+              <article className="bonus-card reveal"><div className="bonus-top"><strong>Instant Access</strong></div><p className="bonus-title">Execution cheat sheets</p><p>Pre-webinar execution cheat sheets and career transition starter guides.</p></article>
+              <article className="bonus-card reveal"><div className="bonus-top"><strong>Direct Access</strong></div><p className="bonus-title">Direct Access</p><p>Real-world privacy teardowns, insider market updates, and direct peer support.</p></article>
+            </div>
+            <a className="ghost-link reveal" href="https://chat.whatsapp.com/EQGgwCtcU1k5M3GOTYByij?s=cl&p=i&ilr=4&iam=2" target="_blank" rel="noopener noreferrer">Join the WhatsApp VIP Community →</a>
+          </div>
+        </section>
+
+        <section className="section">
+          <div className="wrap center narrow">
+            <h2 className="reveal">Prefer a <span className="hl">1:1 Session</span>?</h2>
+            <p className="lede reveal">Book a free career strategy call with Temi and her team to map out your pathway into data privacy.</p>
+            <PageLink className="ghost-link reveal" href="/apply">📞 Book My Free Career Strategy Call →</PageLink>
+          </div>
+        </section>
+      </main>
+
+      <footer className="footer"><div className="wrap center">
+        <img className="footer-logo" src="/sites/dataverse/dataverse-logo.webp" alt="DataVerse Solutions" />
+        <p>© 2026 DataVerse Solutions. All rights reserved.</p>
+      </div></footer>
+
+      <div className="sticky-bar" data-sticky><div><strong>Free Live Masterclass</strong><span>{webinarDateShort} · {webinarTimeText}</span></div><RegisterButton className="sticky-register" onClick={openRegister}>Register</RegisterButton></div>
+
+      <RegisterModal open={registerOpen} onClose={closeRegister} />
+    </>
+  );
+}

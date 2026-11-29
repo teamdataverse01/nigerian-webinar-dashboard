@@ -3,6 +3,7 @@ import { addWebinarRegistrantToBrevo } from "@/lib/brevo-contacts";
 import { sendConfirmationEmail } from "@/lib/confirmation-email";
 import { hashForMeta, sendMetaEvent } from "@/lib/meta-server";
 import { tagWebinarRegistrant } from "@/lib/systeme";
+import { nextWebinar } from "@/lib/webinar";
 
 // Webinar registration: appends the registrant to the Google Sheet (through the
 // sheet's Apps Script web app) and reports CompleteRegistration to Meta with
@@ -76,7 +77,9 @@ export async function POST(request: NextRequest) {
   }
 
   // The registration is already saved, so email or Meta failures are logged rather than shown to the visitor.
-  const confirmation = sendConfirmationEmail({ email, firstName, lastName })
+  // The session this person is registering for: this Saturday's until it ends, then next Saturday's.
+  const webinar = nextWebinar();
+  const confirmation = sendConfirmationEmail({ email, firstName, lastName }, webinar)
     .catch((e) => { console.error("Brevo confirmation email error", e); return false; });
   const metaShared = {
     eventSourceUrl: clean(body.page_url, 1000),
@@ -94,9 +97,9 @@ export async function POST(request: NextRequest) {
     applicationEventId ? sendMetaEvent(request, { eventName: "SubmitApplication", eventId: applicationEventId, ...metaShared }) : true,
   ]).then((results) => results.every(Boolean))
     .catch((e) => { console.error("Meta Conversions API error", e); return false; });
-  const systemeTag = tagWebinarRegistrant({ email, firstName, lastName, phone, country })
+  const systemeTag = tagWebinarRegistrant({ email, firstName, lastName, phone, country }, webinar)
     .catch((e) => { console.error("systeme.io error", e); return `error:${e instanceof Error ? e.message : "unknown"}`; });
-  const brevoContact = addWebinarRegistrantToBrevo({ email, firstName, lastName, phone, country, smsConsent: body.sms_consent === true })
+  const brevoContact = addWebinarRegistrantToBrevo({ email, firstName, lastName, phone, country, smsConsent: body.sms_consent === true }, webinar)
     .catch((e) => { console.error("Brevo contact error", e); return `error:${e instanceof Error ? e.message : "unknown"}`; });
   const [emailSent, metaSent, systeme, brevoList] = await Promise.all([confirmation, metaEvent, systemeTag, brevoContact]);
 

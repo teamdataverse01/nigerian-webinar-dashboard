@@ -1,5 +1,5 @@
 import {
-  webinarDateLong, webinarGoogleCalendarUrl, webinarJoinUrl, webinarMeetingId, webinarName,
+  type Webinar, webinarGoogleCalendarUrl, webinarJoinUrl, webinarMeetingId, webinarName,
   webinarPasscode, webinarTimeText, whatsappCommunityUrl,
 } from "@/lib/webinar";
 
@@ -19,9 +19,9 @@ const learnPoints = [
   "A roadmap to pursue data privacy opportunities paying $120K–$250K.",
 ];
 
-function html(firstName: string) {
+function html(firstName: string, webinar: Webinar) {
   const name = esc(firstName);
-  const calendarUrl = esc(webinarGoogleCalendarUrl());
+  const calendarUrl = esc(webinarGoogleCalendarUrl(webinar));
   const p = "margin:0 0 16px;font-size:16px;line-height:1.6;color:#1f1f29;";
   const link = "color:#1a73e8;";
   return `<!doctype html><html><body style="margin:0;padding:0;background:#f4f2fa;font-family:Arial,Helvetica,sans-serif;">
@@ -36,7 +36,7 @@ function html(firstName: string) {
 <p style="${p}margin-bottom:8px;"><strong>During the webinar, you'll understand:</strong></p>
 ${learnPoints.map((l) => `<p style="margin:0 0 8px;font-size:16px;line-height:1.5;color:#1f1f29;">✅ ${esc(l)}</p>`).join("")}
 <p style="${p}margin-top:20px;"><strong>👉 WEBINAR DETAILS:</strong></p>
-<p style="${p}margin-bottom:8px;"><strong>DATE: ${esc(webinarDateLong)}</strong></p>
+<p style="${p}margin-bottom:8px;"><strong>DATE: ${esc(webinar.dateLong)}</strong></p>
 <p style="${p}margin-bottom:8px;"><strong>TIME: ${esc(webinarTimeText)}</strong></p>
 <p style="${p}margin-bottom:4px;"><strong>Location:</strong></p>
 <p style="margin:0 0 4px;font-size:16px;line-height:1.5;word-break:break-all;"><a href="${esc(webinarJoinUrl)}" style="${link}">${esc(webinarJoinUrl)}</a></p>
@@ -53,7 +53,7 @@ ${learnPoints.map((l) => `<p style="margin:0 0 8px;font-size:16px;line-height:1.
 </td></tr></table></body></html>`;
 }
 
-function text(firstName: string) {
+function text(firstName: string, webinar: Webinar) {
   return [
     `Hi ${firstName},`,
     "",
@@ -69,7 +69,7 @@ function text(firstName: string) {
     "",
     "👉 WEBINAR DETAILS:",
     "",
-    `DATE: ${webinarDateLong}`,
+    `DATE: ${webinar.dateLong}`,
     "",
     `TIME: ${webinarTimeText}`,
     "",
@@ -78,7 +78,7 @@ function text(firstName: string) {
     `MEETING ID: ${webinarMeetingId} PASSCODE: ${webinarPasscode}`,
     "",
     "Do these now:",
-    `• Add the webinar to your calendar. ${webinarGoogleCalendarUrl()}`,
+    `• Add the webinar to your calendar. ${webinarGoogleCalendarUrl(webinar)}`,
     "• Bookmark the webinar room.",
     "• Come prepared with your questions.",
     `• Join Our WhatsApp Community here: ${whatsappCommunityUrl}`,
@@ -88,7 +88,7 @@ function text(firstName: string) {
 }
 
 /** Sends the registration confirmation via Brevo. Returns whether Brevo accepted it. */
-export async function sendConfirmationEmail(to: { email: string; firstName: string; lastName: string }) {
+export async function sendConfirmationEmail(to: { email: string; firstName: string; lastName: string }, webinar: Webinar) {
   const apiKey = process.env.BREVO_API_KEY;
   if (!apiKey) return false;
   const res = await fetch("https://api.brevo.com/v3/smtp/email", {
@@ -98,8 +98,8 @@ export async function sendConfirmationEmail(to: { email: string; firstName: stri
       sender,
       to: [{ email: to.email, name: `${to.firstName} ${to.lastName}`.trim() }],
       subject,
-      htmlContent: html(to.firstName),
-      textContent: text(to.firstName),
+      htmlContent: html(to.firstName, webinar),
+      textContent: text(to.firstName, webinar),
       tags: ["webinar-confirmation"],
     }),
   });

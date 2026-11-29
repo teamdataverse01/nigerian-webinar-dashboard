@@ -2,7 +2,7 @@
 
 import { PageLink } from "@/components/page-link";
 import { useEffect, useState } from "react";
-import { webinarEnd, webinarJoinUrl, webinarMeetingId, webinarPasscode, webinarStart, whatsappCommunityUrl } from "@/lib/webinar";
+import { nextWebinar, webinarJoinUrl, webinarMeetingId, webinarPasscode, whatsappCommunityUrl } from "@/lib/webinar";
 
 const eventTitle = "Free Data Privacy Career Masterclass – DataVerse Solutions";
 const calendarDetails = `Free live masterclass with Temi and DataVerse Solutions.
@@ -13,10 +13,11 @@ const whatsappUrl = whatsappCommunityUrl;
 
 type Registration = { firstName: string; title: string; start: Date | null; end: Date | null };
 
-/** The registration form passes the first name; the date is the next scheduled webinar. */
+/** The registration form passes the first name; the date is the session they just registered for. */
 function readRegistration(): Registration {
   const q = new URLSearchParams(window.location.search);
-  return { firstName: q.get("invitee_first_name") ?? "", title: eventTitle, start: webinarStart, end: webinarEnd };
+  const { start, end } = nextWebinar();
+  return { firstName: q.get("invitee_first_name") ?? "", title: eventTitle, start, end };
 }
 
 const utcStamp = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
