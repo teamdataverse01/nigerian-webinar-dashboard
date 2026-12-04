@@ -3,13 +3,25 @@
   "redirects": [
     {
       "source": "/",
-      "has": [{ "type": "header", "key": "x-vercel-ip-continent", "value": "AF" }],
+      "has": [
+        {
+          "type": "header",
+          "key": "x-vercel-ip-continent",
+          "value": "AF"
+        }
+      ],
       "destination": "https://webinar-dashboard-psi.vercel.app/",
       "permanent": false
     },
     {
       "source": "/",
-      "has": [{ "type": "header", "key": "x-vercel-ip-country", "value": "GB" }],
+      "has": [
+        {
+          "type": "header",
+          "key": "x-vercel-ip-country",
+          "value": "GB"
+        }
+      ],
       "destination": "https://webinar-dashboard-psi.vercel.app/",
       "permanent": false
     },
@@ -23,8 +35,17 @@
     {
       "source": "/sites/dataverse/(.*)",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=86400, s-maxage=31536000, immutable" }
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, s-maxage=31536000, immutable"
+        }
       ]
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/webinar-campaigns",
+      "schedule": "0 13 * * *"
     }
   ]
 }

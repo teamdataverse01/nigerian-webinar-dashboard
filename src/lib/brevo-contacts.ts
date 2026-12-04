@@ -13,7 +13,7 @@ const listIds = new Map<string, number>();
  * reminders are sent to it). Uses the list with that exact name, or creates it for the first
  * registrant of a new date.
  */
-async function webinarListId(webinar: Webinar, headers: Record<string, string>): Promise<number | string> {
+export async function webinarListId(webinar: Webinar, headers: Record<string, string>): Promise<number | string> {
   const name = `Webinar ${webinar.monthDay} Registrants`;
   const cached = listIds.get(name);
   if (cached) return cached;
