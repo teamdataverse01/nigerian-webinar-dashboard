@@ -41,6 +41,17 @@ export async function GET(request: NextRequest) {
   const listId = await webinarListId(webinar, headers);
   if (typeof listId === "string") return Response.json({ ok: false, error: `Brevo list: ${listId}` }, { status: 502 });
 
+  // Brevo refuses to create an email campaign for an empty list, and a new date's list is often
+  // empty when this first runs. Keeping the team's own address on it avoids that, and the team
+  // gets a copy of every email. It has no SMS number, so it receives no texts.
+  if (!dry) {
+    const added = await fetch(`${brevo}/contacts`, {
+      method: "POST", headers,
+      body: JSON.stringify({ email: campaignSender.email, listIds: [listId], updateEnabled: true }),
+    });
+    if (!added.ok) console.error("could not add the team address to the list", added.status, await added.text());
+  }
+
   const [emailNames, smsNames] = await Promise.all([existingNames("emailCampaigns", headers), existingNames("smsCampaigns", headers)]);
   const now = Date.now();
   const report: { name: string; sendsAt: string; result: string }[] = [];
